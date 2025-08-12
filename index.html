@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Analisador Financeiro Online</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <header class="header">
+            <h1>💰 Analisador Financeiro Online</h1>
+            <p>Analise seus gastos e receitas de forma visual e intuitiva</p>
+        </header>
+
+        <!-- Upload Section -->
+        <section class="upload-section">
+            <div class="upload-card">
+                <h2>📊 Upload da Planilha</h2>
+                <div class="upload-area" id="uploadArea">
+                    <div class="upload-icon">📁</div>
+                    <p>Arraste e solte sua planilha aqui ou clique para selecionar</p>
+                    <p class="upload-hint">Formatos suportados: .xlsx, .csv</p>
+                    <input type="file" id="fileInput" accept=".xlsx,.csv" hidden>
+                </div>
+                <div class="file-info" id="fileInfo" style="display: none;">
+                    <span id="fileName"></span>
+                    <button id="removeFile" class="btn-remove">✕</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Summary Section -->
+        <section class="summary-section" id="summarySection" style="display: none;">
+            <h2>📈 Resumo Financeiro</h2>
+            <div class="summary-cards">
+                <div class="summary-card income">
+                    <div class="card-icon">💰</div>
+                    <div class="card-content">
+                        <h3>Total de Receitas</h3>
+                        <p class="amount" id="totalIncome">R$ 0,00</p>
+                    </div>
+                </div>
+                <div class="summary-card expense">
+                    <div class="card-icon">💸</div>
+                    <div class="card-content">
+                        <h3>Total de Despesas</h3>
+                        <p class="amount" id="totalExpense">R$ 0,00</p>
+                    </div>
+                </div>
+                <div class="summary-card balance">
+                    <div class="card-icon">⚖️</div>
+                    <div class="card-content">
+                        <h3>Saldo Atual</h3>
+                        <p class="amount" id="currentBalance">R$ 0,00</p>
+                    </div>
+                </div>
+                <div class="summary-card projection">
+                    <div class="card-icon">🔮</div>
+                    <div class="card-content">
+                        <h3>Projeção Futura</h3>
+                        <p class="amount" id="futureProjection">R$ 0,00</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Filters Section -->
+        <section class="filters-section" id="filtersSection" style="display: none;">
+            <h2>🔍 Filtros</h2>
+            <div class="filters-container">
+                <div class="filter-group">
+                    <label for="periodFilter">Período:</label>
+                    <select id="periodFilter">
+                        <option value="all">Todos os períodos</option>
+                        <option value="current-month">Mês atual</option>
+                        <option value="last-month">Mês passado</option>
+                        <option value="last-3-months">Últimos 3 meses</option>
+                        <option value="custom">Personalizado</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label for="groupFilter">Grupo:</label>
+                    <select id="groupFilter">
+                        <option value="all">Todos os grupos</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label for="paymentFilter">Tipo de Pagamento:</label>
+                    <select id="paymentFilter">
+                        <option value="all">Todos os tipos</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label for="institutionFilter">Instituição:</label>
+                    <select id="institutionFilter">
+                        <option value="all">Todas as instituições</option>
+                    </select>
+                </div>
+                <div class="filter-group custom-date" id="customDateFilter" style="display: none;">
+                    <label for="startDate">Data Inicial:</label>
+                    <input type="date" id="startDate">
+                    <label for="endDate">Data Final:</label>
+                    <input type="date" id="endDate">
+                </div>
+                <button id="applyFilters" class="btn-primary">Aplicar Filtros</button>
+                <button id="clearFilters" class="btn-secondary">Limpar Filtros</button>
+            </div>
+        </section>
+
+        <!-- Charts Section -->
+        <section class="charts-section" id="chartsSection" style="display: none;">
+            <h2>📊 Visualizações</h2>
+            <div class="charts-container">
+                <div class="chart-card">
+                    <h3>Distribuição de Gastos por Grupo</h3>
+                    <canvas id="groupChart"></canvas>
+                </div>
+                <div class="chart-card">
+                    <h3>Evolução Mensal do Saldo</h3>
+                    <canvas id="balanceChart"></canvas>
+                </div>
+                <div class="chart-card">
+                    <h3>Gastos por Instituição Financeira</h3>
+                    <canvas id="institutionChart"></canvas>
+                </div>
+            </div>
+        </section>
+
+        <!-- Lançamentos Futuros -->
+        <section id="futureSection" class="section" style="display: none;">
+            <h2>🔮 Lançamentos Futuros</h2>
+            
+            <!-- Abas -->
+            <div class="tabs">
+                <button class="tab-button active" onclick="showTab('individual')">Lançamentos Individuais</button>
+                <button class="tab-button" onclick="showTab('monthly')">Compilado Mensal</button>
+            </div>
+            
+            <!-- Aba Individual -->
+            <div id="individual-tab" class="tab-content active">
+                <div class="table-container">
+                    <table class="future-table">
+                        <thead>
+                            <tr>
+                                <th>Data</th>
+                                <th>Descrição</th>
+                                <th>Grupo</th>
+                                <th>Valor</th>
+                                <th>Parcela</th>
+                            </tr>
+                        </thead>
+                        <tbody id="futureTableBody">
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            
+            <!-- Aba Mensal -->
+            <div id="monthly-tab" class="tab-content">
+                <div class="table-container">
+                    <table class="future-table">
+                        <thead>
+                            <tr>
+                                <th>Mês/Ano</th>
+                                <th>Total de Lançamentos</th>
+                                <th>Valor Total</th>
+                                <th>Detalhes</th>
+                            </tr>
+                        </thead>
+                        <tbody id="monthlyTableBody">
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- Footer -->
+        <footer class="footer">
+            <p>&copy; 2025 Analisador Financeiro Online - Desenvolvido para GitHub Pages</p>
+        </footer>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
+
